@@ -85,11 +85,13 @@ cd ~/<directory-you-like>/proof-loco
 
 ### Registered tasks
 
-- `Proof-Heightmap-Parkour-PPO-Go2`: Proof teacher with mlp encoders
-- `Proof-Vision-Parkour-Distill-Go2`: Proof student with cnn + gru for exteroceptive estimation
+- `Proof-Heightmap-Parkour-PPO-Go2`: Proof teacher with MLP encoders
+- `Proof-Vision-Parkour-Distill-Go2` (alias `Proof-Vision-Parkour-GRU-Distill-Go2`): Proof student with CNN + GRU for exteroceptive estimation
+- `Parkour-Vision-Parkour-RSSM-Distill-Go2`: Proof student that uses a RSSM style deterministic memory to replace GRU, this latent estimation design outperforms a vanilla GRU a lot.
+
 - `Vanilla-Heightmap-Parkour-PPO-Go2`: Vanilla teacher which fully observes exteroceptive heightmap without proprioceptive fallback
-- `Vanilla-Vision-Parkour-Distill-Go2`: Vanilla student which fully observe exteroceptive depth image without proprioceptive fallback
-<!-- - `Proof-Vision-RSSM-Parkour-Distill-Go2`: PROOF depth student using RSSM posterior-mean memory and a tanh terrain readout -->
+- `Vanilla-Vision-Parkour-Distill-Go2` (alias `Vanilla-Vision-Parkour-GRU-Distill-Go2`): Vanilla student which fully observe exteroceptive depth image without proprioceptive fallback
+- `Vanilla-Vision-Parkour-RSSM-Distill-Go2`: Vanilla student that uses RSSM style deterministic memory to replace GRU.
 
 
 ## 🚀 Train & Play
@@ -100,8 +102,9 @@ https://github.com/user-attachments/assets/e9bedff1-a38e-41ad-8b9a-14969fff6c33
 
 
 
+**🚧 Using `physx` is stable, although it is much slower**
 **🚧 `newton_mjwarp` is not yet as stable as `physx` for multi terrain locomotion (maybe mujoco 4.0 is better ?)**
-**🚧 Make sure using `physx` please, although it is much slower**
+**🚧 `newton_steel` worth a try, which is faster and remains hard contact physics. `newton_steel` policy has not verified yet on hardware**
 
 <br>
 
@@ -152,7 +155,6 @@ python scripts/z_rl/play.py --task Proof-Vision-Parkour-Distill-Go2 --physics ov
 
 
 
-<!-- For the RSSM alternative, use `--task Proof-Vision-RSSM-Parkour-Distill-Go2` with a newly trained tanh-bounded teacher checkpoint. It reuses `z_rl.modules.RSSM` from `/home/syw/.gitrepos/z_rl_main`: `concat(prop_latent, cnn_latent)` feeds the posterior, then `tanh(Linear(concat(deter, stoch)))` produces the teacher-width terrain estimate. Default state widths are 128 deterministic and 32 stochastic; inference uses the posterior mean and no separate action input. -->
 
 
 

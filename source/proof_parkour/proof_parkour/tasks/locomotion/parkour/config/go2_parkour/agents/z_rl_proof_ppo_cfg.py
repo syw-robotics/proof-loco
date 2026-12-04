@@ -51,7 +51,7 @@ class ProofHeightmapParkourPPORunnerCfg(ZRlOnPolicyRunnerCfg):
             },
         },
         append_obs_group="prop",
-        append_last_obs=True,
+        append_last_obs=True,  # this is an indicator
         distribution_cfg=ZRlMLPModelCfg.GaussianDistributionCfg(init_std=1.0),
     )
     critic = ZRlMLPModelCfg(

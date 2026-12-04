@@ -22,7 +22,7 @@ import copy
 import torch
 import torch.nn as nn
 
-from .proof_gate_student_model import ProofGateStudentVisionModel
+from ..proof_gate_student_gru_model import ProofGateGruStudentVisionModel
 
 _ACTOR_FILENAME = "actor.onnx"
 _ENCODER_FILENAME = "depth_encoder.onnx"
@@ -31,7 +31,7 @@ _ENCODER_FILENAME = "depth_encoder.onnx"
 class ProofGateDepthEncoderExport(nn.Module):
     """CNN and projection used by ``depth_encoder.onnx``."""
 
-    def __init__(self, model: ProofGateStudentVisionModel) -> None:
+    def __init__(self, model: ProofGateGruStudentVisionModel) -> None:
         super().__init__()
         latent = model.latent_adapter
         image_group = latent.spec.image_obs_group
@@ -65,7 +65,7 @@ class ProofGateActorExport(nn.Module):
     Python attributes.
     """
 
-    def __init__(self, model: ProofGateStudentVisionModel) -> None:
+    def __init__(self, model: ProofGateGruStudentVisionModel) -> None:
         super().__init__()
         latent = model.latent_adapter
         spec = latent.spec
@@ -131,7 +131,7 @@ class ProofGateActorExport(nn.Module):
         return ["actions", "h_out", "gate_out", "gate_valid_out", "gate_open_out", "gate_in_out"]
 
 
-def proof_gate_onnx_modules(model: ProofGateStudentVisionModel) -> list[tuple[str, nn.Module]]:
+def proof_gate_onnx_modules(model: ProofGateGruStudentVisionModel) -> list[tuple[str, nn.Module]]:
     """Build the two modules the demo loads, in session order."""
     return [
         (_ENCODER_FILENAME, ProofGateDepthEncoderExport(model)),

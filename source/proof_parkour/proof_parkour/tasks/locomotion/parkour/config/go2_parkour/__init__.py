@@ -23,29 +23,44 @@ register_manager_based_rl_env(
 )
 
 # ---------- Depth Vision Student Policy ----------
+
+# "Vanilla-Vision-Parkour-GRU-Distill-Go2" is an alias to "Vanilla-Vision-Parkour-Distill-Go2"
+for task_id in ("Vanilla-Vision-Parkour-Distill-Go2", "Vanilla-Vision-Parkour-GRU-Distill-Go2"):
+    register_manager_based_rl_env(
+        task_id=task_id,
+        env_cfg_module="proof_parkour.tasks.locomotion.parkour.config.vanilla_vision_parkour_env_cfg",
+        env_cfg_name="VanillaVisionParkourGo2EnvCfg",
+        agent_cfg_entry_points={
+            "z_rl_cfg_entry_point": f"{agents.__name__}.z_rl_vanilla_distillation_cfg:VanillaVisionParkourDistillationRunnerCfg",
+        },
+    )
+
 register_manager_based_rl_env(
-    task_id="Vanilla-Vision-Parkour-Distill-Go2",
+    task_id="Vanilla-Vision-Parkour-RSSM-Distill-Go2",
     env_cfg_module="proof_parkour.tasks.locomotion.parkour.config.vanilla_vision_parkour_env_cfg",
     env_cfg_name="VanillaVisionParkourGo2EnvCfg",
     agent_cfg_entry_points={
-        "z_rl_cfg_entry_point": f"{agents.__name__}.z_rl_vanilla_distillation_cfg:VanillaVisionParkourDistillationRunnerCfg",
+        "z_rl_cfg_entry_point": f"{agents.__name__}.z_rl_vanilla_distillation_cfg:VanillaRssmVisionParkourDistillationRunnerCfg",
     },
 )
 
+
+# "Proof-Vision-Parkour-GRU-Distill-Go2" is an alias to "Proof-Vision-Parkour-Distill-Go2"
+for task_id in ("Proof-Vision-Parkour-Distill-Go2", "Proof-Vision-Parkour-GRU-Distill-Go2"):
+    register_manager_based_rl_env(
+        task_id=task_id,
+        env_cfg_module="proof_parkour.tasks.locomotion.parkour.config.proof_vision_parkour_env_cfg",
+        env_cfg_name="ProofVisionParkourGo2EnvCfg",
+        agent_cfg_entry_points={
+            "z_rl_cfg_entry_point": f"{agents.__name__}.z_rl_proof_distillation_cfg:ProofVisionParkourDistillationRunnerCfg",
+        },
+    )
+
 register_manager_based_rl_env(
-    task_id="Proof-Vision-Parkour-Distill-Go2",
+    task_id="Proof-Vision-Parkour-RSSM-Distill-Go2",
     env_cfg_module="proof_parkour.tasks.locomotion.parkour.config.proof_vision_parkour_env_cfg",
     env_cfg_name="ProofVisionParkourGo2EnvCfg",
     agent_cfg_entry_points={
-        "z_rl_cfg_entry_point": f"{agents.__name__}.z_rl_proof_distillation_cfg:ProofVisionParkourDistillationRunnerCfg",
+        "z_rl_cfg_entry_point": f"{agents.__name__}.z_rl_proof_distillation_cfg:ProofGateRssmVisionParkourDistillationRunnerCfg",
     },
 )
-
-# register_manager_based_rl_env(
-#     task_id="Proof-Vision-RSSM-Parkour-Distill-Go2",
-#     env_cfg_module="proof_parkour.tasks.locomotion.parkour.config.proof_vision_parkour_env_cfg",
-#     env_cfg_name="ProofVisionParkourGo2EnvCfg",
-#     agent_cfg_entry_points={
-#         "z_rl_cfg_entry_point": f"{agents.__name__}.z_rl_proof_rssm_distillation_cfg:ProofRSSMVisionParkourDistillationRunnerCfg",
-#     },
-# )
