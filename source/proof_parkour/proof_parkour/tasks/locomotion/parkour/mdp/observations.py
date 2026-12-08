@@ -5,9 +5,27 @@ from typing import TYPE_CHECKING
 import torch
 from isaaclab.envs.mdp.observations import height_scan as isaaclab_height_scan
 from isaaclab.managers import ManagerTermBase, ManagerTermBaseCfg, SceneEntityCfg
+from locolab.tasks.manager_based.locomotion.velocity.mdp import symmetry
+from locolab.utils.symmetry import MirrorTransform
 
 if TYPE_CHECKING:
     from isaaclab.envs import ManagerBasedRLEnv
+
+
+def joint_friction(env: ManagerBasedRLEnv, asset_cfg: SceneEntityCfg) -> torch.Tensor:
+    """Read the current per-joint friction values from the articulation."""
+    return env.scene[asset_cfg.name].data.joint_friction_coeff.torch[:, asset_cfg.joint_ids]
+
+
+def joint_armature(env: ManagerBasedRLEnv, asset_cfg: SceneEntityCfg) -> torch.Tensor:
+    """Read the current per-joint armature values from the articulation."""
+    return env.scene[asset_cfg.name].data.joint_armature.torch[:, asset_cfg.joint_ids]
+
+
+def joint_scalar_symmetry(*, env, term_cfg, **_) -> MirrorTransform:
+    """Swap matching left and right joints while preserving scalar values."""
+    transform = symmetry.joint_space(env=env, term_cfg=term_cfg)
+    return MirrorTransform.from_sequences(transform.index, (1.0,) * len(transform.index))
 
 
 class depth_image_valid_mask(ManagerTermBase):

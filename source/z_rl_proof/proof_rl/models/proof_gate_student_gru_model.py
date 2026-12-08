@@ -67,11 +67,6 @@ class ProofGateGruStudentVisionModel(VanillaGruStudentVisionModel):
         latent, context = self.latent_adapter.forward_with_context(obs, force_open_gate=bool(force_open_gate))
         return self.forward_from_latent(latent, stochastic_output), context
 
-    def onnx_export_modules(self) -> list[tuple[str, nn.Module]]:
-        from .export.proof_gate_student_export import proof_gate_onnx_modules
-
-        return proof_gate_onnx_modules(self)
-
 
 class ProofGateGruLatent(VanillaGruLatent):
     """``[prop_latent, last_prop, gate * mu]`` with a detached variance net and gate."""

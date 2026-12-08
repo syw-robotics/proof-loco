@@ -77,13 +77,19 @@ class EventCfg:
         mode="reset",
         params={
             "asset_cfg": SceneEntityCfg("robot", joint_names=".*"),
-            "friction_distribution_params": (0.0, 0.2),
-            "armature_distribution_params": (0.0, 0.01),
+            "friction_distribution_params": (-0.125, 0.125),
+            "armature_distribution_params": (-0.005, 0.005),
             "operation": "add",
             "distribution": "uniform",
         },
     )
-    #  7.
+    # 7.
+    randomize_joint_encoder_bias = EventTerm(
+        func=mdp.randomize_encoder_bias,
+        mode="startup",
+        params={"asset_cfg": SceneEntityCfg("robot"), "bias_range": (-0.01, 0.01)},
+    )
+    # 8.
     register_virtual_obstacles = EventTerm(
         func=mdp.register_virtual_obstacle_to_sensor,
         mode="startup",
@@ -161,11 +167,7 @@ class ExterioMaskEventCfg(EventCfg):
 
 @configclass
 class VanillaVisionEventCfg(EventCfg):
-    """Parkour events plus depth-camera mounting noise.
-
-    Depth corruption is not in this camera pipeline, so this does not apply the
-    terrain mask used by ``VisionEventCfg``.
-    """
+    """Parkour events plus depth-camera mounting noise. """
 
     randomize_ray_offsets = EventTerm(
         func=mdp.randomize_ray_offsets,
@@ -173,91 +175,23 @@ class VanillaVisionEventCfg(EventCfg):
         params={
             "asset_cfg": SceneEntityCfg("depth_camera"),
             "offset_pose_ranges": {
-                "x": (-0.01, 0.01),
-                "y": (-0.01, 0.01),
-                "z": (-0.01, 0.01),
+                "x": (-0.008, 0.008),
+                "y": (-0.008, 0.008),
+                "z": (-0.008, 0.008),
                 "roll": (-math.radians(2), math.radians(2)),
-                "pitch": (-math.radians(8), math.radians(8)),
+                "pitch": (-math.radians(6), math.radians(6)),
                 "yaw": (-math.radians(2), math.radians(2)),
             },
             "distribution": "uniform",
+            #  "distribution": "gaussian",
         },
     )
 
 
 @configclass
-class VisionEventCfg(EventCfg):
-    """Configuration for events with vision."""
+class VisionEventCfg(VanillaVisionEventCfg):
+    """Parkour events plus depth-camera mounting noise, and corruption mask event"""
 
-    # ===== startup =====
-    #  randomize_camera_placement = EventTerm(
-    #      func=mdp.randomize_camera_placement,
-    #      mode="startup",
-    #      params={
-    #          "sensor_cfg": SceneEntityCfg("depth_camera"),
-    #          #  "pos_noise_range": {"x": (-0.005, 0.005), "y": (-0.005, 0.005), "z": (-0.005, 0.005)},
-    #          #  "pos_noise_range": {"x": (-0.01, 0.01), "y": (-0.01, 0.01), "z": (-0.01, 0.01)},
-    #          "pos_noise_range": {"x": (-0.015, 0.015), "y": (-0.015, 0.015), "z": (-0.01, 0.01)},
-    #          "rot_noise_range": {"roll": (-2.0, 2.0), "pitch": (-8.0, 8.0), "yaw": (-2.0, 2.0)},
-    #          "debug_vis": False,
-    #      },
-    #  )
-    #  randomize_camera_fov = EventTerm(
-    #      func=mdp.randomize_camera_fov,
-    #      mode="startup",
-    #      params={
-    #          "sensor_cfg": SceneEntityCfg("depth_camera"),
-    #          "fov_delta_range": (-2.0, 2.0),
-    #      },
-    #  )
-    #  randomize_ray_offsets = EventTerm(
-    #      func=mdp.randomize_ray_offsets,
-    #      mode="startup",
-    #      params={
-    #          "asset_cfg": SceneEntityCfg("depth_camera"),
-    #          "offset_pose_ranges": {
-    #              "x": (-0.01, 0.01),
-    #              "y": (-0.01, 0.01),
-    #              "z": (-0.01, 0.01),
-    #              "roll": (-math.radians(1), math.radians(1)),
-    #              "pitch": (-math.radians(8), math.radians(8)),
-    #              "yaw": (-math.radians(1), math.radians(1)),
-    #          },
-    #          "distribution": "uniform",
-    #      },
-    #  )
-    #  randomize_camera_intrinsics = EventTerm(
-    #      func=mdp.randomize_camera_intrinsics,
-    #      mode="startup",
-    #      params={
-    #          "sensor_cfg": SceneEntityCfg("depth_camera"),
-    #          "focal_scale_range": (0.97, 1.03),
-    #          "focal_axis_scale_ranges": {
-    #              "x": (0.99, 1.01),
-    #              "y": (0.99, 1.01),
-    #          },
-    #          "principal_point_offset_ranges": {
-    #              "x": (-1.0, 1.0),
-    #              "y": (-1.0, 1.0),
-    #          },
-    #      },
-    #  )
-    randomize_ray_offsets = EventTerm(
-        func=mdp.randomize_ray_offsets,
-        mode="startup",
-        params={
-            "asset_cfg": SceneEntityCfg("depth_camera"),
-            "offset_pose_ranges": {
-                "x": (-0.01, 0.01),
-                "y": (-0.01, 0.01),
-                "z": (-0.01, 0.01),
-                "roll": (-math.radians(2), math.radians(2)),
-                "pitch": (-math.radians(8), math.radians(8)),
-                "yaw": (-math.radians(2), math.radians(2)),
-            },
-            "distribution": "uniform",
-        },
-    )
     enable_depth_dropout_on_non_parkour = EventTerm(
         func=proof_mdp.set_depth_corruption_terrain_mask,
         mode="reset",

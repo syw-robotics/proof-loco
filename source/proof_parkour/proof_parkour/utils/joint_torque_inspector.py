@@ -85,6 +85,10 @@ class JointTorqueInspector:
         self._print(self._session, "session")
 
     def _print(self, stats: _Stats, label: str) -> None:
+        """ For each joint, report mean and peak absolute applied torque in N·m,
+            the share of samples at or above the threshold in per mille.
+            Each environment contributes one sample per policy step. A star marks any hit.
+        """
         count = max(stats.count, 1)
         mean = (stats.sum_abs / count).detach().cpu().tolist()
         max_abs = stats.max_abs.detach().cpu().tolist()
@@ -94,6 +98,6 @@ class JointTorqueInspector:
             mark = "*" if joint_exceed > 0.0 else " "
             print(
                 f"  {mark} {name}: mean {joint_mean:.1f}  max {joint_max:.1f}  "
-                f">= {100.0 * joint_exceed / count:.0f}%",
+                f">= {1000.0 * joint_exceed / count:.0f}‰",
                 flush=True,
             )

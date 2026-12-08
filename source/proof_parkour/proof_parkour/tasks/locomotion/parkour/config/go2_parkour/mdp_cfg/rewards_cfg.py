@@ -156,5 +156,6 @@ class ParkourRewardsCfg:
         weight=-2.0,
         params={
             "sensor_cfg": SceneEntityCfg("feet_volume_points"),
+            "min_speed": 1.0,
         },
     )

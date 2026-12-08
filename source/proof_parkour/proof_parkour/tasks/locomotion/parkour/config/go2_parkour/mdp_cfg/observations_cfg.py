@@ -96,6 +96,17 @@ class PrivObsCfg(ObsGroup):
         clip=(-10.0, 10.0),
         symmetry_transform=symmetry.named_body_scalar,
     )
+    #  joint_friction = SymmObsTerm(
+    #      func=parkour_mdp.joint_friction,
+    #      params={"asset_cfg": SceneEntityCfg("robot", joint_names=JOINT_NAMES, preserve_order=True)},
+    #      symmetry_transform=parkour_mdp.joint_scalar_symmetry,
+    #  )
+    #  joint_armature = SymmObsTerm(
+    #      func=parkour_mdp.joint_armature,
+    #      params={"asset_cfg": SceneEntityCfg("robot", joint_names=JOINT_NAMES, preserve_order=True)},
+    #      symmetry_transform=parkour_mdp.joint_scalar_symmetry,
+    #  )
+    #
     def __post_init__(self):
         self.enable_corruption = False
         self.concatenate_terms = True
