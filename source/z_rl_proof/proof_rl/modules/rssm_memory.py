@@ -30,7 +30,11 @@ class DeterministicRSSMMemory(RSSMTransition):
             nn.SiLU(),
         )
         # Bounded terrain latent readout.
-        self.output_projection = nn.Linear(deter_dim + stoch_dim, output_dim)
+        self.output_projection = nn.Sequential(
+            nn.Linear(deter_dim + stoch_dim, output_dim),
+            nn.LayerNorm(output_dim),
+            nn.SiLU(),
+        )
         self.hidden_state: tuple[torch.Tensor, torch.Tensor] | None = None
 
     def forward(self, input: torch.Tensor) -> torch.Tensor:
@@ -41,14 +45,18 @@ class DeterministicRSSMMemory(RSSMTransition):
         else:
             deter, stoch = self.hidden_state
             deter, stoch = deter.squeeze(0), stoch.squeeze(0)
-        # next deter
-        deter = self.advance(deter, stoch)
-        # next stoch
-        stoch = self.posterior_mean(torch.cat((deter, input), dim=-1))
+        output, deter, stoch = self.step(input, deter, stoch)
         self.hidden_state = (deter.unsqueeze(0), stoch.unsqueeze(0))
-        # deter and stoch -> output latent estimation with tanh
-        output = torch.tanh(self.output_projection(torch.cat((deter, stoch), dim=-1)))
         return output.unsqueeze(0)
+
+    def step(
+        self, input: torch.Tensor, deter: torch.Tensor, stoch: torch.Tensor
+    ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+        """Return the terrain estimate and next states for one observation."""
+        deter = self.advance(deter, stoch)
+        stoch = self.posterior_mean(torch.cat((deter, input), dim=-1))
+        output = torch.tanh(self.output_projection(torch.cat((deter, stoch), dim=-1)))
+        return output, deter, stoch
 
     def reset(
         self, dones: torch.Tensor | None = None, hidden_state: tuple[torch.Tensor, torch.Tensor] | None = None

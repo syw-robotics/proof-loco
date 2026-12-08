@@ -30,12 +30,6 @@ class ProofGateRssmStudentVisionModel(ProofGateGruStudentVisionModel):
 
     latent_spec_class = ProofGateRssmStudentLatentSpec
 
-    def onnx_export_modules(self) -> list[tuple[str, nn.Module]]:
-        raise NotImplementedError("RSSM student ONNX export requires explicit deter/stoch state I/O.")
-
-    def as_onnx(self, verbose: bool = False) -> nn.Module:
-        raise NotImplementedError("RSSM student ONNX export requires explicit deter/stoch state I/O.")
-
 
 class ProofGateRssmLatent(ProofGateGruLatent):
     def make_memory(self, input_dim: int, output_dim: int) -> nn.Module:

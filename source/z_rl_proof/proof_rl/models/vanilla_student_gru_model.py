@@ -58,8 +58,15 @@ class VanillaGruStudentVisionModel(CNNModel):
     def detach_hidden_state(self, dones: torch.Tensor | None = None) -> None:
         self.latent_adapter.detach_hidden_state(dones)
 
+    def onnx_export_modules(self) -> list[tuple[str, nn.Module]]:
+        from .export.student_export import StudentActorExport, StudentDepthEncoderExport
+
+        return [("depth_encoder.onnx", StudentDepthEncoderExport(self)), ("actor.onnx", StudentActorExport(self))]
+
     def as_onnx(self, verbose: bool = False) -> nn.Module:
-        raise NotImplementedError("Recurrent student ONNX export requires explicit memory state I/O.")
+        from .export.student_export import StudentPolicyExport
+
+        return StudentPolicyExport(self)
 
 
 class VanillaGruLatent(nn.Module):

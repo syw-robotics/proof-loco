@@ -80,7 +80,7 @@ def noisy_depth_camera(*, depth_corruption: bool = False) -> NoisyRayCasterCamer
         mesh_prim_paths=["/World/ground"],
         global_world_only=True,
         offset=NoisyRayCasterCameraCfg.OffsetCfg(
-            pos=(0.335, 0.015, 0.088),  # 30 deg D435 mount
+            pos=(0.334, 0.017, 0.089),  # D435i depth origin from the optimized URDF
             # World convention: +X forward, +Z up. Ray directions already use this frame.
             rot=tuple(
                 float(value)

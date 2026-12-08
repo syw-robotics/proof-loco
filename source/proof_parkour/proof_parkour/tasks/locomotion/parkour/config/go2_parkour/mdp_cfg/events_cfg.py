@@ -190,40 +190,12 @@ class VisionEventCfg(EventCfg):
     """Configuration for events with vision."""
 
     # ===== startup =====
-    #  randomize_camera_placement = EventTerm(
-    #      func=mdp.randomize_camera_placement,
-    #      mode="startup",
-    #      params={
-    #          "sensor_cfg": SceneEntityCfg("depth_camera"),
-    #          #  "pos_noise_range": {"x": (-0.005, 0.005), "y": (-0.005, 0.005), "z": (-0.005, 0.005)},
-    #          #  "pos_noise_range": {"x": (-0.01, 0.01), "y": (-0.01, 0.01), "z": (-0.01, 0.01)},
-    #          "pos_noise_range": {"x": (-0.015, 0.015), "y": (-0.015, 0.015), "z": (-0.01, 0.01)},
-    #          "rot_noise_range": {"roll": (-2.0, 2.0), "pitch": (-8.0, 8.0), "yaw": (-2.0, 2.0)},
-    #          "debug_vis": False,
-    #      },
-    #  )
     #  randomize_camera_fov = EventTerm(
     #      func=mdp.randomize_camera_fov,
     #      mode="startup",
     #      params={
     #          "sensor_cfg": SceneEntityCfg("depth_camera"),
     #          "fov_delta_range": (-2.0, 2.0),
-    #      },
-    #  )
-    #  randomize_ray_offsets = EventTerm(
-    #      func=mdp.randomize_ray_offsets,
-    #      mode="startup",
-    #      params={
-    #          "asset_cfg": SceneEntityCfg("depth_camera"),
-    #          "offset_pose_ranges": {
-    #              "x": (-0.01, 0.01),
-    #              "y": (-0.01, 0.01),
-    #              "z": (-0.01, 0.01),
-    #              "roll": (-math.radians(1), math.radians(1)),
-    #              "pitch": (-math.radians(8), math.radians(8)),
-    #              "yaw": (-math.radians(1), math.radians(1)),
-    #          },
-    #          "distribution": "uniform",
     #      },
     #  )
     #  randomize_camera_intrinsics = EventTerm(
@@ -248,14 +220,15 @@ class VisionEventCfg(EventCfg):
         params={
             "asset_cfg": SceneEntityCfg("depth_camera"),
             "offset_pose_ranges": {
-                "x": (-0.01, 0.01),
-                "y": (-0.01, 0.01),
-                "z": (-0.01, 0.01),
+                "x": (-0.008, 0.008),
+                "y": (-0.008, 0.008),
+                "z": (-0.008, 0.008),
                 "roll": (-math.radians(2), math.radians(2)),
-                "pitch": (-math.radians(8), math.radians(8)),
+                "pitch": (-math.radians(6), math.radians(6)),
                 "yaw": (-math.radians(2), math.radians(2)),
             },
             "distribution": "uniform",
+            #  "distribution": "gaussian",
         },
     )
     enable_depth_dropout_on_non_parkour = EventTerm(
