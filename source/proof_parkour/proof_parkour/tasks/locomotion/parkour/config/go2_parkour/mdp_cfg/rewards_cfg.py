@@ -55,12 +55,11 @@ class ParkourRewardsCfg:
         weight=-0.2,
         params={"asset_cfg": SceneEntityCfg("robot", joint_names=HIP_JOINT_NAMES)},
     )
-    joint_deviation_l2 = RewTerm(  # pie not added
-        func=mdp.joint_deviation_l2,
-        #  weight=-0.005,
-        weight=-2.5e-3,
-        params={"asset_cfg": SceneEntityCfg("robot", joint_names=JOINT_NAMES)},
-    )
+    # joint_deviation_l2 = RewTerm(
+    #     func=mdp.joint_deviation_l2,
+    #     weight=-2.5e-3,
+    #     params={"asset_cfg": SceneEntityCfg("robot", joint_names=JOINT_NAMES)},
+    # )
     joint_acc_l2 = RewTerm(
         func=mdp.joint_acc_l2, weight=-2.5e-7, params={"asset_cfg": SceneEntityCfg("robot", joint_names=JOINT_NAMES)}
     )

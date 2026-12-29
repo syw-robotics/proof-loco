@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+import math
 from typing import TYPE_CHECKING
 
 import torch
+import warp as wp
 from isaaclab.envs.mdp.observations import height_scan as isaaclab_height_scan
 from isaaclab.managers import ManagerTermBase, ManagerTermBaseCfg, SceneEntityCfg
 from locolab.tasks.manager_based.locomotion.velocity.mdp import symmetry
@@ -10,6 +12,69 @@ from locolab.utils.symmetry import MirrorTransform
 
 if TYPE_CHECKING:
     from isaaclab.envs import ManagerBasedRLEnv
+
+
+# Base-frame bounds (m) match the URDF body_clearance visual.
+_BOX_MIN = wp.vec3(-0.15, -0.10, -0.09)
+_BOX_MAX = wp.vec3(0.35, 0.10, 0.11)
+_GRID = (6, 3, 3)
+_STEP = wp.vec3(*((hi - lo) / (n - 1) for lo, hi, n in zip(_BOX_MIN, _BOX_MAX, _GRID)))
+# Extend the search by half a grid cell diagonal to cover gaps between probes.
+_CAP = 0.20
+_SEARCH_RADIUS = _CAP + 0.5 * math.hypot(*_STEP)
+
+
+@wp.kernel
+def _clearance(
+    root: wp.array(dtype=wp.transform),
+    mesh: wp.uint64,
+    distance: wp.array(dtype=float),
+):
+    # Each thread queries the nearest terrain point for one probe.
+    w, i, j, k = wp.tid()
+    probe = _BOX_MIN + wp.cw_mul(_STEP, wp.vec3(float(i), float(j), float(k)))
+    p = wp.transform_point(root[w], probe)
+    q = wp.mesh_query_point_no_sign(mesh, p, _SEARCH_RADIUS)
+    if q.result:
+        hit = wp.mesh_eval_position(mesh, q.face, q.u, q.v)
+        # Clamp the hit to the box in the base frame. Interior hits give zero.
+        local = wp.transform_point(wp.transform_inverse(root[w]), hit)
+        d = wp.length(local - wp.min(wp.max(local, _BOX_MIN), _BOX_MAX))
+        if d < _CAP:
+            wp.atomic_min(distance, w, d)
+
+
+def _terrain_mesh(scanner):
+    if getattr(scanner, "_ground_mesh", None) is not None:
+        return scanner._ground_mesh
+    # Newton stores the shared terrain mesh in the global world (-1).
+    if hasattr(scanner, "backend"):
+        model = scanner.backend.model
+        enabled = model.bvh_shape_enabled.numpy()[: model.bvh_shape_count_enabled]
+        (ground,) = enabled[model.shape_world.numpy()[enabled] == -1]
+        return wp.uint64(int(model.shape_source_ptr.numpy()[ground]))
+    return wp.uint64(scanner.meshes[scanner.cfg.mesh_prim_paths[0], scanner.device].id)
+
+
+def body_clearance(env):
+    """Minimum base-to-terrain distance in meters, capped at 20 cm."""
+    # Torch calls this critic observation directly. MDP2 refreshes the buffer after reset or replay.
+    if not hasattr(env, "body_clearance"):
+        env._clearance_mesh = _terrain_mesh(env.scene["height_scanner"])
+        env.body_clearance = torch.empty(env.num_envs, device=env.device)
+    # Start each query at the cap so missed probes leave 20 cm.
+    env.body_clearance.fill_(_CAP)
+    wp.launch(
+        _clearance,
+        (env.num_envs, *_GRID),
+        [
+            env.scene["robot"].data.root_link_pose_w.warp,
+            env._clearance_mesh,
+            wp.from_torch(env.body_clearance),
+        ],
+        device=env.device,
+    )
+    return env.body_clearance[:, None]
 
 
 def joint_friction(env: ManagerBasedRLEnv, asset_cfg: SceneEntityCfg) -> torch.Tensor:

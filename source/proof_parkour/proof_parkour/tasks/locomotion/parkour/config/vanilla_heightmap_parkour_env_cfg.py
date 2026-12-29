@@ -219,7 +219,6 @@ class VanillaHeightmapParkourGo2EnvCfg(ManagerBasedRLEnvCfg):
         # start from the easiest terrain level for training
         self.scene.terrain.max_init_terrain_level = 0
 
-        self.curriculum.terrain_levels.params["log_by_terrain_type"] = True
         # stuck / cheat / volume_points_penetration apply only on parkour terrain.
         # scripts/z_rl/train.py --pretrain_terrain overrides this after init.
         self.use_pretrain_terrain(PRETRAIN_TERRAIN)

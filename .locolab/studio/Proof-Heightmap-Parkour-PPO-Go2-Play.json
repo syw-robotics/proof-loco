@@ -1,0 +1,37 @@
+{
+  "theme": "Onyx",
+  "exposure": 1.25,
+  "roughness": 0.3,
+  "metalness": 0.6,
+  "floorRoughness": 0,
+  "shadows": false,
+  "terrainColor": "#292929",
+  "layers": {
+    "height_scanner": {
+      "visible": true,
+      "colors": {
+        "hit": "#6670ff",
+        "blind_hit": "#fb5151"
+      }
+    },
+    "feet_volume_points": {
+      "visible": true,
+      "opacity": 0.5,
+      "colors": {
+        "sphere": "#62ea62",
+        "sphere_penetrated": "#ff6666"
+      }
+    },
+    "virtual_obstacle/edges": {
+      "visible": true,
+      "opacity": 0.61,
+      "color": "#a17878"
+    },
+    "command/base_velocity": {
+      "visible": true
+    },
+    "event/push_robot_by_setting_velocity": {
+      "visible": true
+    }
+  }
+}

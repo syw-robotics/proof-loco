@@ -27,6 +27,7 @@ class VanillaGruStudentLatentSpec(CNNLatentSpec):
     prop_encoder_cfg: dict[str, Any] = field(default_factory=dict)
     rnn_hidden_dim: int = 32
     rnn_num_layers: int = 1
+    reuse_repeated_frames: bool = True
     prop_latent_dim: int = field(init=False, repr=False, default=0)
     append_obs_dim: int = field(init=False, repr=False, default=0)
 
@@ -48,6 +49,19 @@ class VanillaGruStudentVisionModel(CNNModel):
 
     is_recurrent: bool = True
     latent_spec_class = VanillaGruStudentLatentSpec
+
+    def forward_with_context(
+        self,
+        obs: TensorDict,
+        masks: torch.Tensor | None = None,
+        hidden_state: HiddenState = None,
+        stochastic_output: bool = False,
+        *,
+        image_features: torch.Tensor | None = None,
+    ) -> tuple[torch.Tensor, dict[str, torch.Tensor]]:
+        del masks, hidden_state
+        latent = self.latent_adapter(obs, image_features=image_features)
+        return self.forward_from_latent(latent, stochastic_output), {"latent": latent}
 
     def reset(self, dones: torch.Tensor | None = None, hidden_state: HiddenState = None) -> None:
         self.latent_adapter.reset(dones, hidden_state)
@@ -76,6 +90,10 @@ class VanillaGruLatent(nn.Module):
         super().__init__()
         self.spec = spec
         self.image_encoder = spec._make_cnn_encoder(model)
+        if spec.reuse_repeated_frames and any(
+            isinstance(layer, (nn.BatchNorm2d, nn.Dropout, nn.Dropout2d)) for layer in self.image_encoder.modules()
+        ):
+            raise ValueError("Frame reuse requires a deterministic image encoder without batch normalization.")
         prop_dim = int(model.obs_group_shapes[spec.prop_obs_group][-1])
         prop_latent_dim, self.prop_encoder = make_prop_encoder(prop_dim, spec.prop_encoder_cfg)
         self.append_obs = resolve_obs_temporal_selector(
@@ -97,11 +115,18 @@ class VanillaGruLatent(nn.Module):
     def cnn(self) -> nn.Module:
         return self.image_encoder[0]
 
-    def forward(self, obs: TensorDict) -> torch.Tensor:
+    def _estimate(
+        self, obs: TensorDict, image_features: torch.Tensor | None
+    ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
         prop = self.prop_normalizer(obs[self.spec.prop_obs_group])
         prop_latent = self.prop_encoder(prop)
-        cnn_latent = self.image_encoder(obs[self.spec.image_obs_group])
-        mu = self.rnn(torch.cat([prop_latent, cnn_latent], dim=-1)).squeeze(0)
+        if image_features is None:
+            image_features = self.image_encoder(obs[self.spec.image_obs_group])
+        mu = self.rnn(torch.cat([prop_latent, image_features], dim=-1)).squeeze(0)
+        return prop, prop_latent, image_features, mu
+
+    def forward(self, obs: TensorDict, *, image_features: torch.Tensor | None = None) -> torch.Tensor:
+        prop, prop_latent, _, mu = self._estimate(obs, image_features)
         return torch.cat([prop_latent, mu, self.append_obs.select(prop)], dim=-1)
 
     def update_normalization(self, obs: TensorDict) -> None:

@@ -6,46 +6,27 @@ import torch
 import isaaclab.utils.math as math_utils
 from isaaclab.managers import ManagerTermBase, ManagerTermBaseCfg, SceneEntityCfg
 
-from locolab.utils.terrains.terrain_utils import get_terrain_mask
+from locolab.tasks.manager_based.locomotion.velocity.mdp import register_virtual_obstacle_to_sensor
+
+from .curriculums import uses_patr
+from .terrain import terrain_mask
 
 if TYPE_CHECKING:
     from isaaclab.envs import ManagerBasedEnv
 
 
-#  def randomize_ray_offsets(
-#      env: ManagerBasedEnv,
-#      env_ids: torch.Tensor | None,
-#      asset_cfg: SceneEntityCfg,
-#      offset_pose_ranges: dict[str, tuple[float, float]],
-#      distribution: Literal["uniform"] = "uniform",
-#  ) -> None:
-#      """Randomize ray origins and directions to model sensor mounting error."""
-#      if distribution != "uniform":
-#          raise NotImplementedError("Only uniform ray-offset randomization is supported.")
-#
-#      selected_envs = slice(None) if env_ids is None else env_ids
-#      num_envs = env.scene.num_envs if env_ids is None else len(env_ids)
-#      sensor = env.scene[asset_cfg.name]
-#      ray_starts = sensor.ray_starts[selected_envs]
-#      ray_directions = sensor.ray_directions[selected_envs]
-#
-#      range_list = [offset_pose_ranges.get(key, (0.0, 0.0)) for key in ("x", "y", "z", "roll", "pitch", "yaw")]
-#      ranges = torch.tensor(range_list, device=ray_starts.device)
-#      samples = math_utils.sample_uniform(
-#          ranges[:, 0],
-#          ranges[:, 1],
-#          (num_envs, 6),
-#          device=ray_starts.device,
-#      )
-#      position_samples = samples[:, None, :3].expand(-1, sensor.num_rays, -1)
-#      rotation_samples = math_utils.quat_from_euler_xyz(
-#          samples[:, 3],
-#          samples[:, 4],
-#          samples[:, 5],
-#      )[:, None].expand(-1, sensor.num_rays, -1)
-#
-#      sensor.ray_starts[selected_envs] = ray_starts + position_samples
-#      sensor.ray_directions[selected_envs] = math_utils.quat_apply(rotation_samples, ray_directions)
+def register_parkour_obstacles(env: ManagerBasedEnv, env_ids: torch.Tensor | None, sensor_cfgs: SceneEntityCfg):
+    """Keep foot penetration queries valid when PATR switches terrain types.
+
+    LocoLab selects environments once at startup. An environment moved from a
+    slope to a gap would therefore skip the query. With PATR, Torch and MDP2
+    query all environments and apply the penalty only on the current obstacle
+    terrains. Fixed-column curricula keep LocoLab's startup selection.
+    """
+    register_virtual_obstacle_to_sensor(env, env_ids, sensor_cfgs)
+    if uses_patr(env):
+        # None enables every environment and keeps the query size fixed for CUDA graph replay.
+        env.scene[sensor_cfgs.name].set_enabled_env_mask(None)
 
 
 def set_depth_corruption_terrain_mask(
@@ -56,7 +37,7 @@ def set_depth_corruption_terrain_mask(
 ) -> None:
     """Enable depth corruption only on the selected terrain types."""
     sensor = env.scene.sensors[sensor_cfg.name]
-    enabled_mask = get_terrain_mask(env, non_parkour_names)
+    enabled_mask = terrain_mask(env, non_parkour_names)
 
     for noise_cfg in sensor.noise_pipeline:
         noise_func = getattr(noise_cfg, "func", None)
@@ -98,8 +79,8 @@ class resample_exterio_latent_mask(ManagerTermBase):
     def __init__(self, cfg: ManagerTermBaseCfg, env: ManagerBasedEnv):
         super().__init__(cfg, env)
         probability = float(cfg.params.get("probability", 0.0))
-        if not 0.0 < probability < 1.0:
-            raise ValueError(f"`probability` must be in (0, 1), got {probability}.")
+        if not 0.0 <= probability <= 1.0:
+            raise ValueError(f"`probability` must be in [0, 1], got {probability}.")
 
         self.probability = probability
         self.non_parkour_names: list[str] = cfg.params["non_parkour_names"]
@@ -116,7 +97,7 @@ class resample_exterio_latent_mask(ManagerTermBase):
     ) -> None:
         del non_parkour_names, probability, sensor_cfg
         ids = _selected_env_ids(env, env_ids)
-        eligible = get_terrain_mask(env, self.non_parkour_names)[ids]
+        eligible = terrain_mask(env, self.non_parkour_names)[ids]
         blind_mask = eligible & (torch.rand(len(ids), device=env.device) < self.probability)
         env._exterio_latent_mask[ids] = (~blind_mask).float()
 

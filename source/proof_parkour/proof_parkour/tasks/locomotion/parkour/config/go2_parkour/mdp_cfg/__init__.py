@@ -16,7 +16,7 @@ JOINT_NAMES = [
 
 from .actions_cfg import ActionsCfg
 from .commands_cfg import ParkourCommandsCfg
-from .curriculumns_cfg import ParkourCurriculumsCfg
+from .curriculumns_cfg import ParkourCurriculumsCfg, ProofCurriculumsCfg
 from .events_cfg import EventCfg, ExterioMaskEventCfg, VanillaVisionEventCfg, VisionEventCfg
 from .observations_cfg import (
     PrivObsCfg,
@@ -37,6 +37,7 @@ __all__ = [
     "VanillaVisionEventCfg",
     "VisionEventCfg",
     "ParkourCurriculumsCfg",
+    "ProofCurriculumsCfg",
     "ParkourRewardsCfg",
     "ParkourTerminationsCfg",
     "PrivObsCfg",

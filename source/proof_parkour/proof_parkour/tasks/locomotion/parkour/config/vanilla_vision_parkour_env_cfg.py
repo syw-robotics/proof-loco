@@ -144,6 +144,7 @@ class VanillaVisionParkourGo2EnvCfg(VanillaHeightmapParkourGo2EnvCfg):
 
     def __post_init__(self):
         super().__post_init__()
+        self.observations.priv.body_clearance = None
         # Sample all terrain levels at spawn (unlike heightmap, which starts at 0).
         #  self.scene.terrain.max_init_terrain_level = None
         # Distillation does not train on RL rewards; keep tracking terms for logging only.
@@ -151,10 +152,12 @@ class VanillaVisionParkourGo2EnvCfg(VanillaHeightmapParkourGo2EnvCfg):
         for name in list(self.rewards.__dict__):
             if name not in ("track_lin_vel_xy_exp", "track_ang_vel_z_exp"):
                 setattr(self.rewards, name, None)
+        self.scene.terrain.virtual_obstacles = {}
         self.scene.feet_volume_points = None
         self.events.register_virtual_obstacles = None
 
     def apply_play_overrides(self) -> None:
+        self.scene.terrain.virtual_obstacles = Go2ParkourSceneCfg().terrain.virtual_obstacles
         super().apply_play_overrides()
         self.scene.height_scanner.debug_vis = False
         self.scene.depth_camera.debug_vis = True

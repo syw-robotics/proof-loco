@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import torch
 import torch.nn as nn
-
 from z_rl.modules.rssm import RSSMTransition
 
 
@@ -72,7 +71,9 @@ class DeterministicRSSMMemory(RSSMTransition):
         if self.hidden_state is None:
             return
         if dones is None:
-            self.hidden_state = (self.hidden_state[0].detach(), self.hidden_state[1].detach())
+            # The next rollout runs outside autocast. Its GRU expects the parameter dtype.
+            dtype = self.transition.weight_ih.dtype
+            self.hidden_state = tuple(state.detach().to(dtype) for state in self.hidden_state)
         else:
             done = dones.reshape(1, -1, 1).bool()
             self.hidden_state = (

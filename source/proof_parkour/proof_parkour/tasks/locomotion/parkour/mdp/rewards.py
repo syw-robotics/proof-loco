@@ -8,7 +8,9 @@ from typing import TYPE_CHECKING
 import torch
 from isaaclab.managers import ManagerTermBase, RewardTermCfg, SceneEntityCfg
 
-from locolab.utils.terrains.terrain_utils import get_terrain_mask
+from locolab.tasks.manager_based.locomotion.velocity.mdp import volume_points_penetration as _penetration_cost
+
+from .terrain import terrain_mask
 
 if TYPE_CHECKING:
     from isaaclab.assets import Articulation, RigidObject
@@ -18,18 +20,13 @@ if TYPE_CHECKING:
     from locolab.assets.sensors.volume_points import VolumePoints
 
 
-
-def _get_cached_reward_terrain_mask(env: ManagerBasedRLEnv, terrain_names: Sequence[str], cache_name: str) -> torch.Tensor:
-    """Return a cached mask for envs on the requested terrain names."""
-    terrain = getattr(env.scene, "terrain", None)
-    cache_owner = terrain if terrain is not None else env
-    cache_key = f"_cached_reward_{cache_name}_terrain_mask"
-    if hasattr(cache_owner, cache_key):
-        return getattr(cache_owner, cache_key)
-
-    mask = get_terrain_mask(env, list(terrain_names))
-    setattr(cache_owner, cache_key, mask)
-    return mask
+def volume_points_penetration(
+    env: ManagerBasedRLEnv, sensor_cfg: SceneEntityCfg, min_speed: float = 0.0
+) -> torch.Tensor:
+    """Gate the foot penetration cost by the current obstacle terrain."""
+    cost = _penetration_cost(env, sensor_cfg, min_speed)
+    edges = env.scene.terrain.virtual_obstacles["edges"]
+    return torch.where(terrain_mask(env, edges.cfg.selected_terrain_names()), cost, 0.0)
 
 
 def track_lin_vel_xy_exp_relaxed_when_parkour(
@@ -46,7 +43,7 @@ def track_lin_vel_xy_exp_relaxed_when_parkour(
 
     error_y = command_vel_xy[:, 1] - base_lin_vel_xy[:, 1]
 
-    is_parkour_terrain = _get_cached_reward_terrain_mask(env, parkour_terrains, "gap_climb")
+    is_parkour_terrain = terrain_mask(env, parkour_terrains)
     base_lin_vel_x_upper = torch.where(is_parkour_terrain, command_vel_xy[:, 0] + 0.1, base_lin_vel_xy[:, 0])
 #    used_std = torch.where(is_parkour_terrain, relaxed_std, std)
     error_x = command_vel_xy[:, 0] - torch.minimum(base_lin_vel_xy[:, 0], base_lin_vel_x_upper)
@@ -62,7 +59,7 @@ def flat_orientation_l2_when_parkour(
 ) -> torch.Tensor:
     """Penalize non-flat base orientation using L2 squared kernel by penalizing projected gravity xy-components."""
     asset: RigidObject = env.scene[asset_cfg.name]
-    is_parkour_terrain = _get_cached_reward_terrain_mask(env, parkour_terrains, "parkour_terrains")
+    is_parkour_terrain = terrain_mask(env, parkour_terrains)
     reward = torch.sum(torch.square(asset.data.projected_gravity_b[:, :2]), dim=1)
     return torch.where(is_parkour_terrain, reward, torch.zeros_like(reward))
 
@@ -99,7 +96,7 @@ def cheat(
     and must lie in ``(0, pi/2)``.
     """
     asset: RigidObject = env.scene[asset_cfg.name]
-    is_parkour_terrain = _get_cached_reward_terrain_mask(env, parkour_terrains, "parkour_terrains")
+    is_parkour_terrain = terrain_mask(env, parkour_terrains)
     return _cheat_penalty(asset.data.root_quat_w.torch, is_parkour_terrain, math.tan(limit_angle))
 
 
@@ -169,7 +166,7 @@ def feet_air_time_variance_when_parkour(
     last_air_time = contact_sensor.data.last_air_time[:, sensor_cfg.body_ids]
     last_contact_time = contact_sensor.data.last_contact_time[:, sensor_cfg.body_ids]
 
-    is_parkour_terrain = _get_cached_reward_terrain_mask(env, parkour_terrains, "parkour_terrains")
+    is_parkour_terrain = terrain_mask(env, parkour_terrains)
 
     reward =  torch.var(torch.clip(last_air_time, max=0.5), dim=1) + torch.var(torch.clip(last_contact_time, max=0.5), dim=1)
     

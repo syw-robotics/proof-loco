@@ -7,10 +7,10 @@ from isaaclab.sensors import RayCaster
 class BlindHeightmapRayCaster:
     """Construct the blind-scan mixin on the active ray-caster implementation."""
 
-    def __new__(cls, cfg):
-        backend_class = RayCaster.resolve_class()
+    def __new__(cls, cfg, sim):
+        backend_class = RayCaster.resolve_class(sim=sim)
         sensor_class = type(cls.__name__, (_BlindHeightmapMixin, backend_class), {})
-        return sensor_class(cfg)
+        return sensor_class(cfg, sim)
 
 
 class _BlindHeightmapMixin:

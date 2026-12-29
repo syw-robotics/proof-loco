@@ -6,21 +6,29 @@ def add_train_arguments(parser):
 
 
 def configure_train(args, env_cfg, agent_cfg):
+    _configure_terrain(args, env_cfg)
+    if args.task == "Proof-Heightmap-Parkour-PPO-Go2" and args.pretrain_terrain and args.max_iterations is None:
+        agent_cfg.max_iterations = 1500
+
+
+def _configure_terrain(args, env_cfg):
+    from isaaclab_ov.physics import OvPhysxCfg
+
     if args.pretrain_terrain and not hasattr(env_cfg, "use_pretrain_terrain"):
         raise ValueError(f"Task '{args.task}' does not support --pretrain_terrain.")
     if hasattr(env_cfg, "use_pretrain_terrain"):
         env_cfg.use_pretrain_terrain(args.pretrain_terrain)
+        # OVStage resolves the remote HDR and MDL even when no USD renderer uses them.
+        if isinstance(env_cfg.sim.physics, OvPhysxCfg) and not args.video and not env_cfg.video_recorders:
+            viewers = env_cfg.sim.visualizer_cfgs
+            if not any(v.backend for v in (viewers if isinstance(viewers, list) else [viewers])):
+                env_cfg.scene.sky_light = None
+                env_cfg.scene.terrain.visual_material = None
         print(f"[INFO] Terrain: {'pretrain' if args.pretrain_terrain else 'parkour'}")
 
 
 def add_play_arguments(parser):
-    import argparse
-
     add_train_arguments(parser)
-    parser.add_argument(
-        "--real-time", dest="realtime", action="store_true", default=argparse.SUPPRESS,
-        help="Alias for --realtime.",
-    )
     parser.add_argument(
         "--select_terrain", type=str, nargs="+", default=None,
         help="Play on selected sub-terrains by name.",
@@ -32,7 +40,7 @@ def add_play_arguments(parser):
 
 
 def configure_play(args, env_cfg, agent_cfg):
-    configure_train(args, env_cfg, agent_cfg)
+    _configure_terrain(args, env_cfg)
     if hasattr(env_cfg.curriculum, "terrain_levels") and args.select_terrain is not None:
         generator = env_cfg.scene.terrain.terrain_generator
         unknown = [name for name in args.select_terrain if name not in generator.sub_terrains]
@@ -76,6 +84,7 @@ def export_onnx(runner, policy, export_model_dir):
     import os
 
     import torch
+    from z_rl.utils import ObsSelector
     from z_rl.utils.onnx_export import export_to_onnx
 
     default_device = torch.get_default_device()
@@ -83,23 +92,30 @@ def export_onnx(runner, policy, export_model_dir):
         torch.set_default_device("cpu")
         export_modules = getattr(policy, "onnx_export_modules", None)
         if export_modules is None:
-            runner.export_policy_to_onnx(path=export_model_dir, filename="policy.onnx")
+            actor = policy.as_onnx(verbose=False)
+            # Teacher history indices are plain tensors, so Module.cpu() skips them.
+            for layer in actor.modules():
+                selector = getattr(layer, "append_obs", None)
+                if isinstance(selector, ObsSelector) and isinstance(selector.meta, torch.Tensor):
+                    layer.append_obs = ObsSelector(selector.meta.cpu())
+            modules = [("policy.onnx", actor)]
         else:
-            os.makedirs(export_model_dir, exist_ok=True)
-            for filename, module in export_modules():
-                module.eval()
-                module.to("cpu")
-                save_path = os.path.join(export_model_dir, filename)
-                export_to_onnx(
-                    module,
-                    module.get_dummy_inputs(),
-                    save_path,
-                    export_params=True,
-                    opset_version=18,
-                    verbose=False,
-                    input_names=module.input_names,
-                    output_names=module.output_names,
-                )
-                print(f"[INFO] Exported ONNX model to: {save_path}")
+            modules = export_modules()
+
+        os.makedirs(export_model_dir, exist_ok=True)
+        for filename, module in modules:
+            module.eval().cpu()
+            save_path = os.path.join(export_model_dir, filename)
+            export_to_onnx(
+                module,
+                module.get_dummy_inputs(),
+                save_path,
+                export_params=True,
+                opset_version=18,
+                verbose=False,
+                input_names=module.input_names,
+                output_names=module.output_names,
+            )
+            print(f"[INFO] Exported ONNX model to: {save_path}")
     finally:
         torch.set_default_device(default_device)

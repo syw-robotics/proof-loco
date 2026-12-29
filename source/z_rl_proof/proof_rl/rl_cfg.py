@@ -15,6 +15,8 @@ class VanillaGruStudentLatentSpecCfg:
 
     class_name: str = "proof_rl.models.vanilla_student_gru_model:VanillaGruStudentLatentSpec"
     image_obs_group: str = "depth_image"
+    reuse_repeated_frames: bool = True
+    """Encode identical consecutive images once per epoch when gradient_length spans the rollout."""
     prop_obs_group: str = "prop"
     prop_encoder_cfg: dict = MISSING
     rnn_hidden_dim: int = MISSING

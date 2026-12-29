@@ -62,9 +62,13 @@ class ProofGateGruStudentVisionModel(VanillaGruStudentVisionModel):
         hidden_state: HiddenState = None,
         stochastic_output: bool = False,
         force_open_gate: bool = False,
+        *,
+        image_features: torch.Tensor | None = None,
     ) -> tuple[torch.Tensor, dict[str, torch.Tensor]]:
         del masks, hidden_state
-        latent, context = self.latent_adapter.forward_with_context(obs, force_open_gate=bool(force_open_gate))
+        latent, context = self.latent_adapter.forward_with_context(
+            obs, force_open_gate=bool(force_open_gate), image_features=image_features
+        )
         return self.forward_from_latent(latent, stochastic_output), context
 
 
@@ -100,12 +104,9 @@ class ProofGateGruLatent(VanillaGruLatent):
         )
 
     def forward_with_context(
-        self, obs: TensorDict, *, force_open_gate: bool = False
+        self, obs: TensorDict, *, force_open_gate: bool = False, image_features: torch.Tensor | None = None
     ) -> tuple[torch.Tensor, dict[str, torch.Tensor]]:
-        prop = self.prop_normalizer(obs[self.spec.prop_obs_group])
-        prop_latent = self.prop_encoder(prop)
-        cnn_latent = self.image_encoder(obs[self.spec.image_obs_group])
-        mu = self.rnn(torch.cat([prop_latent, cnn_latent], dim=-1)).squeeze(0)
+        prop, prop_latent, cnn_latent, mu = self._estimate(obs, image_features)
         detached = torch.cat([mu.detach(), cnn_latent.detach(), prop_latent.detach()], dim=-1)
         log_var = self.log_var_head(detached).clamp(*self.spec.log_var_clip_range)
         raw_gate, gate = self._compute_gate(prop_latent, log_var, mu, force_open_gate)

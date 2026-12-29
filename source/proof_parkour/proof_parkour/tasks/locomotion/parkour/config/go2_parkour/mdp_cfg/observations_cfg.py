@@ -96,6 +96,7 @@ class PrivObsCfg(ObsGroup):
         clip=(-10.0, 10.0),
         symmetry_transform=symmetry.named_body_scalar,
     )
+    body_clearance = SymmObsTerm(func=parkour_mdp.body_clearance, symmetry_transform=symmetry.identity)
     #  joint_friction = SymmObsTerm(
     #      func=parkour_mdp.joint_friction,
     #      params={"asset_cfg": SceneEntityCfg("robot", joint_names=JOINT_NAMES, preserve_order=True)},

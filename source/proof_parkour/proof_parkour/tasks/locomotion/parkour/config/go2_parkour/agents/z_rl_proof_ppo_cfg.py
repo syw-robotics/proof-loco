@@ -73,6 +73,8 @@ class ProofHeightmapParkourPPORunnerCfg(ZRlOnPolicyRunnerCfg):
         learning_rate=1.0e-3,
         max_grad_norm=1.0,
         use_muon=True,
+        use_mixed_precision=True,
+        use_cuda_graph=True,
         use_clipped_value_loss=True,
         schedule="adaptive",
         desired_kl=0.01,

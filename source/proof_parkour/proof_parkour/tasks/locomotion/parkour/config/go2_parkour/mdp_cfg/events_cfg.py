@@ -91,7 +91,7 @@ class EventCfg:
     )
     # 8.
     register_virtual_obstacles = EventTerm(
-        func=mdp.register_virtual_obstacle_to_sensor,
+        func=proof_mdp.register_parkour_obstacles,
         mode="startup",
         params={
             "sensor_cfgs": SceneEntityCfg("feet_volume_points"),
